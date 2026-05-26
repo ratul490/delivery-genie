@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer-when-downgrade">
+    <title>Delivery Genie | Your Route Wish, Granted</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --blue-1: #0a1628;
+            --blue-2: #0d1f3c;
+            --blue-3: #142240;
+            --accent: #00c6ff;
+            --accent-2: #7b8fff;
+            --gold: #f5c542;
+            --gold-dim: rgba(245,197,66,0.15);
+            --glass: rgba(255,255,255,0.04);
+            --glass-border: rgba(255,255,255,0.08);
+            --text-dim: rgba(255,255,255,0.45);
+            --danger: #ff5f6d;
+            --sidebar-w: 400px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--blue-1);
+            color: white;
+            width: 100vw; height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* ========== SIDEBAR ========== */
+        #sidebar {
+            width: var(--sidebar-w);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--blue-2);
+            border-right: 1px solid var(--glass-border);
+            z-index: 1000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Subtle background grid */
+        #sidebar::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,198,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,198,255,0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            pointer-events: none;
+        }
+
+        /* ========== HEADER ========== */
+        .header {
+            padding: 28px 28px 0;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            position: relative;
+        }
+
+        .genie-wrap {
+            width: 90px; height: 90px;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .genie-wrap::after {
+            content: '';
+            position: absolute;
+            bottom: -6px; left: 50%;
+            transform: translateX(-50%);
+            width: 60px; height: 12px;
+            background: radial-gradient(ellipse, rgba(0,198,255,0.35), transparent 70%);
+            border-radius: 50%;
+            animation: pulse-glow 2.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.6; transform: translateX(-50%) scaleX(0.9); }
+            50% { opacity: 1; transform: translateX(-50%) scaleX(1.1); }
+        }
+
+        .genie-wrap img {
+            width: 100%; height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 20px rgba(0,198,255,0.4));
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .header-text {}
+
+        .brand-name {
+            font-family: 'Syne', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            line-height: 1;
+            color: white;
+        }
+
+        .brand-name span {
+            color: var(--accent);
+        }
+
+        .brand-sub {
+            font-size: 12px;
+            color: var(--text-dim);
+            margin-top: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Badge */
+        .point-badge {
+            margin-top: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        .point-badge .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 6px var(--accent);
+        }
+
+        /* ========== DIVIDER ========== */
+        .divider {
+            margin: 20px 28px;
+            height: 1px;
+            background: linear-gradient(to right, transparent, var(--glass-border), transparent);
+        }
+
+        /* ========== SEARCH ========== */
+        .search-wrap {
+            padding: 0 20px;
+            position: relative;
+        }
+
+        .search-inner {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            color: var(--text-dim);
+            font-size: 13px;
+            pointer-events: none;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 14px 16px 14px 40px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            color: white;
+            font-size: 13.5px;
+            font-family: 'DM Sans', sans-serif;
+            outline: none;
+            transition: border-color 0.25s, background 0.25s;
+        }
+
+        .search-bar::placeholder { color: var(--text-dim); }
+        .search-bar:focus {
+            border-color: rgba(0,198,255,0.5);
+            background: rgba(0,198,255,0.05);
+        }
+
+        #autocomplete-results {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0; right: 0;
+            background: #1a2640;
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            overflow: hidden;
+            z-index: 5000;
+            display: none;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+        }
+
+        .suggestion {
+            padding: 13px 16px;
+            font-size: 13px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: background 0.15s;
+            color: rgba(255,255,255,0.85);
+        }
+        .suggestion:last-child { border-bottom: none; }
+        .suggestion i { color: var(--accent); font-size: 11px; }
+        .suggestion:hover { background: rgba(0,198,255,0.1); }
+
+        /* ========== HELPER TEXT ========== */
+        .help-hint {
+            padding: 10px 20px 0;
+            font-size: 11.5px;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ========== LOCATION LIST ========== */
+        #location-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        #location-list::-webkit-scrollbar { width: 3px; }
+        #location-list::-webkit-scrollbar-track { background: transparent; }
+        #location-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            width: 52px; height: 52px;
+            border-radius: 16px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+            color: var(--text-dim);
+            margin-bottom: 4px;
+        }
+
+        .empty-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: rgba(255,255,255,0.6);
+        }
+
+        .empty-sub {
+            font-size: 12px;
+            color: var(--text-dim);
+            line-height: 1.6;
+            max-width: 220px;
+        }
+
+        /* ========== WISH CARD ========== */
+        .wish-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 13px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideUp 0.3s ease forwards;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        .wish-card:hover {
+            background: rgba(255,255,255,0.06);
+            border-color: rgba(255,255,255,0.12);
+        }
+
+        .wish-card.origin {
+            border-color: rgba(245,197,66,0.3);
+            background: var(--gold-dim);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-index {
+            width: 28px; height: 28px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Syne', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .card-index.origin-idx {
+            background: var(--gold);
+            color: #1a1200;
+        }
+
+        .card-index.stop-idx {
+            background: rgba(123,143,255,0.2);
+            color: var(--accent-2);
+            border: 1px solid rgba(123,143,255,0.3);
+        }
+
+        .card-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .card-label {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 2px;
+        }
+
+        .card-name {
+            font-size: 13px;
+            color: rgba(255,255,255,0.9);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-name.loading {
+            color: var(--text-dim);
+            font-style: italic;
+        }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 8px;
+            transition: color 0.2s, background 0.2s;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .btn-delete:hover {
+            color: var(--danger);
+            background: rgba(255,95,109,0.1);
+        }
+
+        /* ========== FOOTER CONTROLS ========== */
+        .controls {
+            padding: 16px 20px 20px;
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .stats-mini {
+            display: flex;
+            gap: 8px;
+        }
+
+        .stat-chip {
+            flex: 1;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .stat-chip-label {
+            font-size: 10px;
+            color: var(--text-dim);
+            letter-spacing: 0.5px;
+        }
+
+        .stat-chip-val {
+            font-family: 'Syne', sans-serif;
+            font-size: 18px;
+            font-weight: 800;
+            color: white;
+        }
+
+        .stat-chip-val.accent { color: var(--accent); }
+        .stat-chip-val.gold { color: var(--gold); }
+
+        .magic-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, #0072ff, #00c6ff);
+            color: white;
+            font-family: 'Syne', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .magic-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .magic-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(0,198,255,0.35);
+        }
+
+        .magic-btn:hover::before { opacity: 1; }
+        .magic-btn:active { transform: translateY(0); }
+
+        .magic-btn.loading {
+            background: linear-gradient(135deg, #0a3060, #0a3060);
+            pointer-events: none;
+        }
+
+        .spinner {
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ========== MAP ========== */
+        #map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            width: 100%; height: 100%;
+        }
+
+        /* Dark map overlay at top for readability */
+        #map-container::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 80px;
+            background: linear-gradient(to bottom, rgba(10,22,40,0.4), transparent);
+            z-index: 400;
+            pointer-events: none;
+        }
+
+        /* ========== MAP TOP BAR ========== */
+        .map-topbar {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 500;
+            background: rgba(10,22,40,0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 40px;
+            padding: 10px 22px;
+            font-size: 12px;
+            color: var(--text-dim);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .map-topbar i { color: var(--accent); }
+
+        /* ========== ROUTE STATS CARD ========== */
+        #magic-stats {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            z-index: 600;
+            background: var(--blue-2);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 20px 24px;
+            display: none;
+            min-width: 240px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .stats-header {
+            font-family: 'Syne', sans-serif;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: var(--accent);
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stats-header::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--glass-border);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-block {}
+
+        .stat-block-label {
+            font-size: 10px;
+            color: var(--text-dim);
+            margin-bottom: 2px;
+        }
+
+        .stat-block-val {
+            font-family: 'Syne', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .stat-block-val small {
+            font-size: 13px;
+            font-weight: 400;
+            color: var(--text-dim);
+            margin-left: 2px;
+        }
+
+        /* ========== LEAFLET CUSTOM ========== */
+        .leaflet-container { background: #0a1220; }
+
+        /* Counter-invert overlays so markers/route aren't color-flipped by the map filter */
+        .leaflet-marker-pane,
+        .leaflet-overlay-pane,
+        .leaflet-popup-pane,
+        .leaflet-tooltip-pane,
+        .leaflet-control-container {
+            filter: invert(1) hue-rotate(180deg) brightness(1.18) contrast(0.91) saturate(1.1);
+        }
+
+        /* Custom markers */
+        .genie-marker-origin {
+            width: 36px; height: 36px;
+            background: var(--gold);
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            border: 3px solid white;
+            box-shadow: 0 4px 20px rgba(245,197,66,0.6);
+        }
+
+        .genie-marker-stop {
+            width: 28px; height: 28px;
+            background: linear-gradient(135deg, #0072ff, #00c6ff);
+            border-radius: 50%;
+            border: 2px solid white;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Syne', sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,198,255,0.5);
+        }
+
+        .pulse-ring {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50px; height: 50px;
+            border: 2px solid var(--accent);
+            border-radius: 50%;
+            animation: ring 1.5s ease-out infinite;
+            opacity: 0;
+        }
+
+        @keyframes ring {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.8; }
+            100% { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+        }
+
+        /* Tooltip */
+        .leaflet-tooltip {
+            background: rgba(10,22,40,0.9) !important;
+            border: 1px solid var(--glass-border) !important;
+            color: white !important;
+            border-radius: 8px !important;
+            padding: 5px 10px !important;
+            font-family: 'DM Sans', sans-serif !important;
+            font-size: 12px !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4) !important;
+        }
+
+        .leaflet-tooltip::before { display: none !important; }
+
+        /* Attribution */
+        .leaflet-control-attribution {
+            background: rgba(10,22,40,0.7) !important;
+            color: rgba(255,255,255,0.3) !important;
+            border-radius: 8px 0 0 0 !important;
+        }
+
+        .leaflet-control-attribution a { color: rgba(255,255,255,0.4) !important; }
+    </style>
+</head>
+<body>
+
+    <div id="sidebar">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="genie-wrap">
+                <img src="image_29ba1e.png" alt="Delivery Genie">
+            </div>
+            <div class="header-text">
+                <div class="brand-name">Delivery<span>Genie</span></div>
+                <div class="brand-sub">Magical route optimizer</div>
+                <div class="point-badge">
+                    <span class="dot"></span>
+                    <span id="loc-count">0</span> / 10 stops added
+                </div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- SEARCH -->
+        <div class="search-wrap">
+            <div class="search-inner">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" id="search-input" class="search-bar"
+                    placeholder="Search a location to scout..."
+                    autocomplete="off">
+                <div id="autocomplete-results"></div>
+            </div>
+        </div>
+        <div class="help-hint">
+            <i class="fas fa-hand-pointer" style="color: var(--accent); font-size: 10px;"></i>
+            Or tap anywhere on the map to drop a stop
+        </div>
+
+        <!-- LIST -->
+        <div id="location-list">
+            <div class="empty-state" id="empty-state">
+                <div class="empty-icon"><i class="fas fa-map-location-dot"></i></div>
+                <div class="empty-title">No stops yet</div>
+                <div class="empty-sub">Tap the map or search a location to start building your route</div>
+            </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="controls">
+            <div class="stats-mini">
+                <div class="stat-chip">
+                    <div class="stat-chip-label">Distance</div>
+                    <div class="stat-chip-val accent" id="mini-dist">—</div>
+                </div>
+                <div class="stat-chip">
+                    <div class="stat-chip-label">Est. Time</div>
+                    <div class="stat-chip-val gold" id="mini-time">—</div>
+                </div>
+                <div class="stat-chip">
+                    <div class="stat-chip-label">Stops</div>
+                    <div class="stat-chip-val" id="mini-stops">0</div>
+                </div>
+            </div>
+            <button class="magic-btn" id="grant-btn" onclick="optimizeRoute()">
+                <i class="fas fa-wand-magic-sparkles"></i>
+                Grant Route Wish
+            </button>
+        </div>
+    </div>
+
+    <!-- MAP -->
+    <div id="map-container">
+        <div class="map-topbar">
+            <i class="fas fa-circle-dot"></i>
+            Click map to add stops — first stop is your home base
+        </div>
+
+        <div id="magic-stats">
+            <div class="stats-header"><i class="fas fa-route"></i> Optimized Route</div>
+            <div class="stats-grid">
+                <div class="stat-block">
+                    <div class="stat-block-label">Total Distance</div>
+                    <div class="stat-block-val accent" id="dist-val">0.0<small>km</small></div>
+                </div>
+                <div class="stat-block">
+                    <div class="stat-block-label">Est. Drive Time</div>
+                    <div class="stat-block-val gold" id="time-val">0<small>min</small></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="map"></div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // ===== MAP INIT (Original OSM tiles + dark invert filter) =====
+        const map = L.map('map', { zoomControl: false }).setView([24.3745, 88.6042], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 20,
+            crossOrigin: true
+        }).addTo(map);
+
+        // Dark map with vivid inverted colors — the original look
+        document.getElementById('map').style.filter = 'invert(1) hue-rotate(180deg) brightness(0.85) contrast(1.1) saturate(0.9)';
+
+        // Custom zoom control
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        // ===== STATE =====
+        let locations = [];
+        let routeLine = null;
+        let scoutCircle = null;
+        let isOptimizing = false;
+
+        // ===== SEARCH =====
+        const input = document.getElementById('search-input');
+        const results = document.getElementById('autocomplete-results');
+
+        input.addEventListener('input', async () => {
+            const query = input.value.trim();
+            if (query.length < 2) { results.style.display = 'none'; return; }
+            try {
+                const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5&lat=24.37&lon=88.6`);
+                const data = await res.json();
+                results.innerHTML = '';
+                if (data.features.length === 0) { results.style.display = 'none'; return; }
+                data.features.forEach(f => {
+                    const div = document.createElement('div');
+                    div.className = 'suggestion';
+                    const name = f.properties.name + (f.properties.city ? ', ' + f.properties.city : '');
+                    div.innerHTML = `<i class="fas fa-location-dot"></i> ${name}`;
+                    div.onclick = () => {
+                        input.value = '';
+                        results.style.display = 'none';
+                        const lat = f.geometry.coordinates[1];
+                        const lng = f.geometry.coordinates[0];
+                        map.flyTo([lat, lng], 16, { duration: 1.2 });
+                        // Show scout pulse
+                        if (scoutCircle) map.removeLayer(scoutCircle);
+                        scoutCircle = L.circleMarker([lat, lng], {
+                            radius: 18, color: '#00c6ff', weight: 3,
+                            dashArray: '8, 8', fillOpacity: 0.08
+                        }).addTo(map);
+                    };
+                    results.appendChild(div);
+                });
+                results.style.display = 'block';
+            } catch (e) {}
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.search-wrap')) results.style.display = 'none';
+        });
+
+        // ===== MAP CLICK =====
+        map.on('click', async function(e) {
+            if (locations.length >= 10) {
+                showToast('Max 10 stops reached!');
+                return;
+            }
+            if (scoutCircle) { map.removeLayer(scoutCircle); scoutCircle = null; }
+
+            const { lat, lng } = e.latlng;
+            const isFirst = locations.length === 0;
+
+            const marker = L.marker([lat, lng], {
+                icon: makeIcon(isFirst, locations.length)
+            }).addTo(map);
+
+            const loc = { lat, lon: lng, name: 'Locating...', marker };
+            locations.push(loc);
+            updateCountBadge();
+            renderList();
+
+            // Reverse geocode
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+                const data = await res.json();
+                loc.name = data.display_name.split(',').slice(0, 2).join(', ');
+                marker.bindTooltip(loc.name, { permanent: false, direction: 'top', offset: [0, -10] });
+                renderList();
+            } catch (err) {
+                loc.name = `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+                renderList();
+            }
+        });
+
+        // ===== MARKERS =====
+        function makeIcon(isOrigin, idx) {
+            if (isOrigin) {
+                return L.divIcon({
+                    className: '',
+                    html: `<div style="position:relative; width:44px; height:44px;">
+                        <div class="pulse-ring"></div>
+                        <div style="
+                            width:36px; height:36px;
+                            background: var(--gold);
+                            border-radius: 50% 50% 50% 0;
+                            transform: rotate(-45deg);
+                            border: 3px solid white;
+                            box-shadow: 0 4px 20px rgba(245,197,66,0.7);
+                            position:absolute; top:4px; left:4px;
+                        "></div>
+                    </div>`,
+                    iconSize: [44, 44], iconAnchor: [22, 38]
+                });
+            }
+            return L.divIcon({
+                className: '',
+                html: `<div style="
+                    width:28px; height:28px;
+                    background: linear-gradient(135deg, #0072ff, #00c6ff);
+                    border-radius: 50%;
+                    border: 2px solid white;
+                    display:flex; align-items:center; justify-content:center;
+                    font-family: 'Syne', sans-serif;
+                    font-size: 11px; font-weight: 800; color: white;
+                    box-shadow: 0 4px 15px rgba(0,198,255,0.5);
+                ">${idx}</div>`,
+                iconSize: [28, 28], iconAnchor: [14, 14]
+            });
+        }
+
+        // ===== DELETE =====
+        function deleteLocation(idx) {
+            map.removeLayer(locations[idx].marker);
+            locations.splice(idx, 1);
+            if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+            document.getElementById('magic-stats').style.display = 'none';
+            resetMiniStats();
+            updateCountBadge();
+            renderList();
+        }
+
+        // ===== RENDER LIST =====
+        function renderList(ordered = null) {
+            const container = document.getElementById('location-list');
+            const emptyState = document.getElementById('empty-state');
+
+            if (locations.length === 0) {
+                container.innerHTML = '';
+                container.appendChild(emptyState);
+                document.getElementById('mini-stops').innerText = '0';
+                return;
+            }
+
+            if (container.contains(emptyState)) container.removeChild(emptyState);
+
+            // Remove existing cards
+            [...container.querySelectorAll('.wish-card')].forEach(c => c.remove());
+
+            const list = ordered ? ordered.map(i => locations[i]) : locations;
+            list.forEach((loc, idx) => {
+                const originalIdx = locations.indexOf(loc);
+                const isOrigin = idx === 0;
+
+                const div = document.createElement('div');
+                div.className = `wish-card ${isOrigin ? 'origin' : ''}`;
+                div.innerHTML = `
+                    <div class="card-index ${isOrigin ? 'origin-idx' : 'stop-idx'}">
+                        ${isOrigin ? '<i class="fas fa-house" style="font-size:11px"></i>' : idx}
+                    </div>
+                    <div class="card-info">
+                        <div class="card-label">${isOrigin ? 'Home Base' : 'Stop ' + idx}</div>
+                        <div class="card-name ${loc.name === 'Locating...' ? 'loading' : ''}">${loc.name}</div>
+                    </div>
+                    <button class="btn-delete" onclick="deleteLocation(${originalIdx})" title="Remove stop">
+                        <i class="fas fa-xmark"></i>
+                    </button>
+                `;
+                container.appendChild(div);
+            });
+
+            document.getElementById('mini-stops').innerText = locations.length;
+        }
+
+        // ===== TSP SOLVER =====
+        function solveTSP(matrix) {
+            const n = matrix.length;
+            if (n <= 1) return { route: [0], distance: 0 };
+            const nodes = Array.from({ length: n - 1 }, (_, i) => i + 1);
+            let minD = Infinity, bestP = null;
+            function permute(arr, m = []) {
+                if (arr.length === 0) {
+                    const p = [0, ...m];
+                    let d = 0;
+                    for (let i = 0; i < p.length - 1; i++) d += matrix[p[i]][p[i + 1]];
+                    if (d < minD) { minD = d; bestP = p; }
+                } else {
+                    for (let i = 0; i < arr.length; i++) {
+                        const c = arr.slice();
+                        const nx = c.splice(i, 1);
+                        permute(c, m.concat(nx));
+                    }
+                }
+            }
+            permute(nodes);
+            return { route: bestP, distance: minD };
+        }
+
+        // ===== OPTIMIZE =====
+        async function optimizeRoute() {
+            if (locations.length < 2) {
+                showToast('Add at least 2 stops first!');
+                return;
+            }
+            if (isOptimizing) return;
+            isOptimizing = true;
+
+            const btn = document.getElementById('grant-btn');
+            btn.classList.add('loading');
+            btn.innerHTML = `<div class="spinner"></div> Calculating...`;
+
+            try {
+                const coords = locations.map(l => `${l.lon},${l.lat}`).join(';');
+                const tableRes = await fetch(`https://router.project-osrm.org/table/v1/driving/${coords}?annotations=distance`);
+                const tableData = await tableRes.json();
+                const result = solveTSP(tableData.distances);
+
+                renderList(result.route);
+
+                const ordered = result.route.map(i => `${locations[i].lon},${locations[i].lat}`).join(';');
+                const routeRes = await fetch(`https://router.project-osrm.org/route/v1/driving/${ordered}?overview=full&geometries=geojson&continue_straight=false`);
+                const routeData = await routeRes.json();
+
+                if (routeLine) map.removeLayer(routeLine);
+
+                const coords2 = routeData.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+
+                // Route with glow effect
+                L.polyline(coords2, { color: 'rgba(0,198,255,0.25)', weight: 16, opacity: 1, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+                routeLine = L.polyline(coords2, { color: '#00e5ff', weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+
+                map.fitBounds(routeLine.getBounds(), { padding: [80, 80] });
+
+                const km = (result.distance / 1000).toFixed(1);
+                const mins = Math.round(result.distance / 450);
+
+                document.getElementById('dist-val').innerHTML = `${km}<small>km</small>`;
+                document.getElementById('time-val').innerHTML = `${mins}<small>min</small>`;
+                document.getElementById('magic-stats').style.display = 'block';
+
+                document.getElementById('mini-dist').innerText = km + ' km';
+                document.getElementById('mini-time').innerText = mins + ' min';
+
+                showToast('Route optimized! ✨');
+            } catch (err) {
+                showToast('Failed to fetch route. Try again.');
+            }
+
+            isOptimizing = false;
+            btn.classList.remove('loading');
+            btn.innerHTML = `<i class="fas fa-wand-magic-sparkles"></i> Grant Route Wish`;
+        }
+
+        // ===== HELPERS =====
+        function updateCountBadge() {
+            document.getElementById('loc-count').innerText = locations.length;
+        }
+
+        function resetMiniStats() {
+            document.getElementById('mini-dist').innerText = '—';
+            document.getElementById('mini-time').innerText = '—';
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            let t = document.getElementById('toast');
+            if (!t) {
+                t = document.createElement('div');
+                t.id = 'toast';
+                t.style.cssText = `
+                    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+                    background: rgba(10,22,40,0.95); border: 1px solid var(--glass-border);
+                    color: white; padding: 10px 20px; border-radius: 40px;
+                    font-size: 13px; z-index: 9999; backdrop-filter: blur(12px);
+                    transition: opacity 0.3s; box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+                `;
+                document.body.appendChild(t);
+            }
+            t.innerText = msg;
+            t.style.opacity = '1';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => { t.style.opacity = '0'; }, 3000);
+        }
+    </script>
+</body>
+</html>

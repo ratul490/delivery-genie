@@ -32,7 +32,7 @@
             position: fixed;
             top: 20px;
             left: calc(var(--sidebar-w) + 16px);
-            z-index: 1100;
+            z-index: 1200;
             width: var(--toggle-size);
             height: var(--toggle-size);
             border-radius: 12px;
@@ -62,7 +62,7 @@
             transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
         }
 
-        /* When sidebar is hidden, move button to left edge */
+        /* Desktop: sidebar hidden → button moves to left edge, icon points right */
         body.sidebar-hidden #sidebar-toggle {
             left: 16px;
         }
@@ -76,16 +76,19 @@
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(0,0,0,0.55);
-            z-index: 999;
-            backdrop-filter: blur(2px);
+            background: rgba(0,0,0,0.6);
+            z-index: 1050;
             opacity: 0;
+            pointer-events: none;
             transition: opacity 0.35s;
         }
 
         @media (max-width: 768px) {
-            #sidebar-backdrop { display: block; pointer-events: none; }
-            #sidebar-backdrop.visible { opacity: 1; pointer-events: all; }
+            #sidebar-backdrop { display: block; }
+            #sidebar-backdrop.visible {
+                opacity: 1;
+                pointer-events: all;
+            }
         }
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -102,57 +105,60 @@
         /* ========== SIDEBAR ========== */
         #sidebar {
             width: var(--sidebar-w);
+            min-width: var(--sidebar-w);
             height: 100vh;
             display: flex;
             flex-direction: column;
             background: var(--blue-2);
             border-right: 1px solid var(--glass-border);
-            z-index: 1000;
+            z-index: 1100;
             position: relative;
+            flex-shrink: 0;
+            /* clip inner content but allow slide animation */
             overflow: hidden;
-            transition: transform 0.35s cubic-bezier(0.4,0,0.2,1),
+            transition: min-width 0.35s cubic-bezier(0.4,0,0.2,1),
                         width 0.35s cubic-bezier(0.4,0,0.2,1),
                         border-color 0.35s;
-            flex-shrink: 0;
         }
 
-        /* Desktop: push layout — sidebar collapses to 0 width */
+        /* ---- DESKTOP: collapse width to 0, pushing the map ---- */
         body.sidebar-hidden #sidebar {
             width: 0;
-            transform: translateX(0);
+            min-width: 0;
             border-right-color: transparent;
-            pointer-events: none;
         }
 
-        /* Mobile: sidebar slides in as overlay */
+        /* ---- MOBILE: fixed overlay, slides in/out via translateX ---- */
         @media (max-width: 768px) {
-            :root { --sidebar-w: min(88vw, 360px); }
+            :root { --sidebar-w: min(85vw, 340px); }
 
             #sidebar {
                 position: fixed;
                 top: 0; left: 0;
-                height: 100%;
+                height: 100dvh;          /* dynamic viewport height avoids address-bar gaps */
+                width: var(--sidebar-w);
+                min-width: var(--sidebar-w);
                 transform: translateX(0);
-                width: var(--sidebar-w) !important;
+                transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+                box-shadow: 4px 0 40px rgba(0,0,0,0.6);
             }
 
+            /* Hidden on mobile: slide out to the left */
             body.sidebar-hidden #sidebar {
-                transform: translateX(-100%);
-                width: var(--sidebar-w) !important;
-                pointer-events: none;
+                transform: translateX(-110%);
+                width: var(--sidebar-w);
+                min-width: var(--sidebar-w);
+                border-right-color: var(--glass-border);
             }
 
-            body:not(.sidebar-hidden) #sidebar {
-                pointer-events: all;
+            /* Toggle button: always at left edge on mobile when sidebar is hidden */
+            body.sidebar-hidden #sidebar-toggle {
+                left: 16px;
             }
 
-            #sidebar-toggle {
-                left: 16px !important;
-                top: 16px;
-            }
-
+            /* Toggle button: just outside sidebar when sidebar is open on mobile */
             body:not(.sidebar-hidden) #sidebar-toggle {
-                left: calc(var(--sidebar-w) + 12px) !important;
+                left: calc(var(--sidebar-w) + 10px);
             }
         }
 
@@ -1158,21 +1164,24 @@
         // ===== SIDEBAR TOGGLE =====
         function toggleSidebar() {
             const isMobile = window.innerWidth <= 768;
+            const willHide = !document.body.classList.contains('sidebar-hidden');
             document.body.classList.toggle('sidebar-hidden');
-            const hidden = document.body.classList.contains('sidebar-hidden');
 
             if (isMobile) {
                 const backdrop = document.getElementById('sidebar-backdrop');
-                backdrop.classList.toggle('visible', !hidden);
+                if (willHide) {
+                    backdrop.classList.remove('visible');
+                } else {
+                    backdrop.classList.add('visible');
+                }
             }
 
-            // Let Leaflet know the map container resized
-            setTimeout(() => map.invalidateSize({ animate: true }), 360);
+            // Invalidate map size after transition completes
+            setTimeout(() => map.invalidateSize({ animate: true }), 370);
         }
 
-        // On mobile, start with sidebar open; on desktop start open too
-        // but close automatically on very small screens to maximize map
-        if (window.innerWidth <= 480) {
+        // On mobile, start with sidebar hidden so the map is immediately usable
+        if (window.innerWidth <= 768) {
             document.body.classList.add('sidebar-hidden');
         }
 

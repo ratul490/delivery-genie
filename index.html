@@ -24,6 +24,68 @@
             --text-dim: rgba(255,255,255,0.45);
             --danger: #ff5f6d;
             --sidebar-w: 400px;
+            --toggle-size: 44px;
+        }
+
+        /* ========== SIDEBAR TOGGLE BUTTON ========== */
+        #sidebar-toggle {
+            position: fixed;
+            top: 20px;
+            left: calc(var(--sidebar-w) + 16px);
+            z-index: 1100;
+            width: var(--toggle-size);
+            height: var(--toggle-size);
+            border-radius: 12px;
+            background: rgba(10,22,40,0.92);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(12px);
+            color: var(--accent);
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: left 0.35s cubic-bezier(0.4,0,0.2,1),
+                        background 0.2s,
+                        box-shadow 0.2s,
+                        border-color 0.2s;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+
+        #sidebar-toggle:hover {
+            background: rgba(0,198,255,0.12);
+            border-color: rgba(0,198,255,0.4);
+            box-shadow: 0 4px 24px rgba(0,198,255,0.2);
+        }
+
+        #sidebar-toggle .toggle-icon {
+            transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+        }
+
+        /* When sidebar is hidden, move button to left edge */
+        body.sidebar-hidden #sidebar-toggle {
+            left: 16px;
+        }
+
+        body.sidebar-hidden #sidebar-toggle .toggle-icon {
+            transform: rotate(180deg);
+        }
+
+        /* Mobile overlay backdrop */
+        #sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 999;
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            transition: opacity 0.35s;
+        }
+
+        @media (max-width: 768px) {
+            #sidebar-backdrop { display: block; pointer-events: none; }
+            #sidebar-backdrop.visible { opacity: 1; pointer-events: all; }
         }
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -48,6 +110,50 @@
             z-index: 1000;
             position: relative;
             overflow: hidden;
+            transition: transform 0.35s cubic-bezier(0.4,0,0.2,1),
+                        width 0.35s cubic-bezier(0.4,0,0.2,1),
+                        border-color 0.35s;
+            flex-shrink: 0;
+        }
+
+        /* Desktop: push layout — sidebar collapses to 0 width */
+        body.sidebar-hidden #sidebar {
+            width: 0;
+            transform: translateX(0);
+            border-right-color: transparent;
+            pointer-events: none;
+        }
+
+        /* Mobile: sidebar slides in as overlay */
+        @media (max-width: 768px) {
+            :root { --sidebar-w: min(88vw, 360px); }
+
+            #sidebar {
+                position: fixed;
+                top: 0; left: 0;
+                height: 100%;
+                transform: translateX(0);
+                width: var(--sidebar-w) !important;
+            }
+
+            body.sidebar-hidden #sidebar {
+                transform: translateX(-100%);
+                width: var(--sidebar-w) !important;
+                pointer-events: none;
+            }
+
+            body:not(.sidebar-hidden) #sidebar {
+                pointer-events: all;
+            }
+
+            #sidebar-toggle {
+                left: 16px !important;
+                top: 16px;
+            }
+
+            body:not(.sidebar-hidden) #sidebar-toggle {
+                left: calc(var(--sidebar-w) + 12px) !important;
+            }
         }
 
         /* Subtle background grid */
@@ -658,6 +764,14 @@
 </head>
 <body>
 
+    <!-- SIDEBAR BACKDROP (mobile overlay) -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()"></div>
+
+    <!-- SIDEBAR TOGGLE BUTTON -->
+    <button id="sidebar-toggle" onclick="toggleSidebar()" title="Toggle sidebar" aria-label="Toggle sidebar">
+        <i class="fas fa-chevron-left toggle-icon"></i>
+    </button>
+
     <div id="sidebar">
         <!-- HEADER -->
         <div class="header">
@@ -1041,6 +1155,31 @@
             clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => { t.style.opacity = '0'; }, 3000);
         }
+        // ===== SIDEBAR TOGGLE =====
+        function toggleSidebar() {
+            const isMobile = window.innerWidth <= 768;
+            document.body.classList.toggle('sidebar-hidden');
+            const hidden = document.body.classList.contains('sidebar-hidden');
+
+            if (isMobile) {
+                const backdrop = document.getElementById('sidebar-backdrop');
+                backdrop.classList.toggle('visible', !hidden);
+            }
+
+            // Let Leaflet know the map container resized
+            setTimeout(() => map.invalidateSize({ animate: true }), 360);
+        }
+
+        // On mobile, start with sidebar open; on desktop start open too
+        // but close automatically on very small screens to maximize map
+        if (window.innerWidth <= 480) {
+            document.body.classList.add('sidebar-hidden');
+        }
+
+        // Keep map sized correctly on window resize
+        window.addEventListener('resize', () => {
+            map.invalidateSize();
+        });
     </script>
 </body>
 </html>
